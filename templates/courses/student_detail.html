@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block title %}{{ student }}{% endblock %}
+{% block content %}
+<h1>Студент: {{ student.full_name|default:student.username }}</h1>
+<p>Логин: {{ student.username }}, e-mail: {{ student.email }}, зарегистрирован {{ student.date_joined|date:"d.m.Y" }}.</p>
+{% include 'accounts/_enrollments_table.html' with enrollments=enrollments %}
+{% endblock %}

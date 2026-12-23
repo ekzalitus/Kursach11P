@@ -1,0 +1,11 @@
+<table>
+    <tr><th>Курс</th><th>Преподаватель</th><th>Статус</th><th>Прогресс</th><th>Итог</th></tr>
+    {% for e in enrollments %}
+    <tr><td><a href="{{ e.get_absolute_url }}">{{ e.course }}</a></td><td>{{ e.course.teacher }}</td>
+        <td class="status-{{ e.status }}">{{ e.get_status_display }}</td>
+        <td>{% if e.status == 'completed' %}100%{% else %}{{ e.done }} из {{ e.total }} уроков{% endif %}</td>
+        <td>{% if e.final_score is not None %}{{ e.final_score }}%, оценка {{ e.grade }}{% else %}—{% endif %}</td></tr>
+    {% empty %}
+    <tr><td colspan="5">Нет курсов. <a href="{% url 'courses:course_list' %}">Выбрать курс</a></td></tr>
+    {% endfor %}
+</table>

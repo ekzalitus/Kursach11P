@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}{{ teacher.full_name }}{% endblock %}
+{% block content %}
+<h1>{{ teacher.full_name }}</h1>
+{% if teacher.avatar %}<p><img class="photo" src="{{ teacher.avatar.url }}" alt=""></p>{% endif %}
+<p>{{ teacher.position }}</p>
+{% if teacher.bio %}<p>{{ teacher.bio|linebreaksbr }}</p>{% endif %}
+<p>Опубликованных курсов: {{ teacher.courses_count }}, студентов: {{ teacher.students_count }}.</p>
+<h2>Курсы</h2>
+{% include 'courses/_courses_table.html' with courses=courses %}
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% load course_tags %}
+{% block title %}Личный кабинет{% endblock %}
+{% block content %}
+<h1>Личный кабинет студента</h1>
+{% include 'accounts/_notifications.html' %}
+
+<h2>Мои курсы</h2>
+{% include 'accounts/_enrollments_table.html' with enrollments=enrollments %}
+
+<h2>Ближайшие сроки сдачи (14 дней)</h2>
+<table>
+    <tr><th>Срок</th><th>Задание</th><th>Курс</th></tr>
+    {% for a in deadlines %}<tr><td>{{ a.deadline|date:"d.m.Y H:i" }}</td><td><a href="{{ a.get_absolute_url }}">{{ a.title }}</a></td><td>{{ a.lesson.course }}</td></tr>
+    {% empty %}<tr><td colspan="3">Нет заданий со сроком в ближайшие две недели.</td></tr>{% endfor %}
+</table>
+
+{% if returned %}
+<h2>Вернули на доработку</h2>
+<ul>{% for s in returned %}<li><a href="{{ s.get_absolute_url }}">{{ s.assignment }}</a>: {{ s.feedback|truncatechars:120 }}</li>{% endfor %}</ul>
+{% endif %}
+
+<h2>Статистика</h2>
+<p>Сдано ответов: {{ stats.total }}, оценено: {{ stats.graded }}, с опозданием: {{ stats.late }}.
+Средний балл: {% if stats.avg is not None %}{{ stats.avg|floatformat:1 }}{% else %}—{% endif %}.</p>
+{% endblock %}

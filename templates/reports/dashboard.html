@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% load course_tags %}
+{% block title %}Отчёты{% endblock %}
+{% block content %}
+<h1>Статистика и отчёты</h1>
+{% include 'includes/filter_form.html' %}
+<p class="muted">Период: {{ date_from|date:"d.m.Y" }} – {{ date_to|date:"d.m.Y" }}</p>
+
+<h2>Курсы</h2>
+<p><a href="{% url 'reports:courses_csv' %}?{{ request.GET.urlencode }}">Выгрузить в CSV</a></p>
+<table>
+    <tr><th>Курс</th><th>Преподаватель</th><th>Записалось</th><th>Завершили</th><th>Покинули</th><th>Завершение</th><th>Средний итог</th><th>Рейтинг</th><th>На проверке</th></tr>
+    {% for c in courses %}
+    <tr><td><a href="{{ c.get_absolute_url }}">{{ c.title }}</a></td><td>{{ c.teacher }}</td><td>{{ c.enrolled }}</td><td>{{ c.completed }}</td><td>{{ c.dropped }}</td>
+        <td>{% if c.completion_rate is not None %}{{ c.completion_rate|floatformat:1 }}%{% else %}—{% endif %}</td>
+        <td>{% if c.avg_final is not None %}{{ c.avg_final|floatformat:1 }}%{% else %}—{% endif %}</td>
+        <td>{{ c.rating|stars }}</td><td>{{ c.pending }}</td></tr>
+    {% endfor %}
+</table>
+
+<h2>Преподаватели</h2>
+<table>
+    <tr><th>Преподаватель</th><th>Курсов</th><th>Студентов</th><th>Проверено ответов</th><th>Ждут проверки</th><th>Среднее время проверки</th><th>Средний результат</th><th>Рейтинг</th></tr>
+    {% for t in teachers %}
+    <tr><td><a href="{{ t.get_absolute_url }}">{{ t }}</a></td><td>{{ t.courses_count }}</td><td>{{ t.students }}</td><td>{{ t.graded_count }}</td><td>{{ t.pending_count }}</td>
+        <td>{% if t.avg_check %}{{ t.avg_check|hours }} ч{% else %}—{% endif %}</td>
+        <td>{% if t.avg_score is not None %}{{ t.avg_score|floatformat:1 }}%{% else %}—{% endif %}</td><td>{{ t.rating|stars }}</td></tr>
+    {% endfor %}
+</table>
+
+<h2>Ответы на задания за период</h2>
+<p>Всего: {{ submissions.total }}, оценено: {{ submissions.graded }}, на доработке: {{ submissions.returned }},
+на проверке: {{ submissions.pending }}, с опозданием: {{ submissions.late }}, повторных попыток: {{ submissions.retries }}.
+Средний результат: {% if submissions.avg_percent is not None %}{{ submissions.avg_percent|floatformat:1 }}%{% else %}—{% endif %}.</p>
+
+<h2>Записи на курсы по месяцам</h2>
+<table>
+    <tr><th>Месяц</th><th>Записалось</th><th>Из них завершили</th></tr>
+    {% for m in months %}<tr><td>{{ m.month|date:"F Y" }}</td><td>{{ m.total }}</td><td>{{ m.completed }}</td></tr>
+    {% empty %}<tr><td colspan="3">Нет данных.</td></tr>{% endfor %}
+</table>
+
+<h2>Направления</h2>
+<table>
+    <tr><th>Категория</th><th>Курсов</th><th>Студентов</th></tr>
+    {% for c in categories %}<tr><td>{{ c.name }}</td><td>{{ c.courses_count }}</td><td>{{ c.students_count }}</td></tr>{% endfor %}
+</table>
+
+<h2>Итоговые оценки (за всё время)</h2>
+<table>
+    <tr><th>Оценка</th><th>Студентов</th></tr>
+    {% for g in grades %}<tr><td>{{ g.grade }} ({{ g.label }})</td><td>{{ g.n }}</td></tr>
+    {% empty %}<tr><td colspan="2">Нет завершённых курсов.</td></tr>{% endfor %}
+</table>
+
+<h2>Лучшие студенты</h2>
+<table>
+    <tr><th>Студент</th><th>Завершено курсов</th><th>Средний итог</th></tr>
+    {% for s in top_students %}<tr><td><a href="{% url 'courses:student_detail' s.pk %}">{{ s }}</a></td><td>{{ s.completed }}</td>
+        <td>{% if s.avg_final is not None %}{{ s.avg_final|floatformat:1 }}%{% else %}—{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="3">Нет данных.</td></tr>{% endfor %}
+</table>
+{% endblock %}

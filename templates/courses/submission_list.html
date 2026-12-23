@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Ответы студентов{% endblock %}
+{% block content %}
+<h1>Ответы студентов</h1>
+{% include 'includes/filter_form.html' %}
+{% if not form.is_bound %}<p class="muted">Показаны ответы, ожидающие проверки.</p>{% endif %}
+<table>
+    <tr><th>Сдано</th><th>Студент</th><th>Курс</th><th>Задание</th><th>Попытка</th><th>Статус</th><th>Балл</th></tr>
+    {% for s in page %}
+    <tr><td><a href="{{ s.get_absolute_url }}">{{ s.submitted_at|date:"d.m.Y H:i" }}</a>{% if s.is_late %} (опозд.){% endif %}</td>
+        <td>{{ s.student }}</td><td>{{ s.assignment.lesson.course }}</td><td>{{ s.assignment }}</td><td>{{ s.attempt }}</td>
+        <td class="status-{{ s.status }}">{{ s.get_status_display }}</td><td>{{ s.final_score|default_if_none:"—" }}</td></tr>
+    {% empty %}
+    <tr><td colspan="7">Ответов нет.</td></tr>
+    {% endfor %}
+</table>
+{% include 'includes/pagination.html' %}
+{% endblock %}

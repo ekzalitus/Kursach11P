@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Кабинет администратора{% endblock %}
+{% block content %}
+<h1>Кабинет администратора платформы</h1>
+<p>Опубликовано курсов: {{ counts.courses }} | обучается: {{ counts.active }} | завершили: {{ counts.completed }} | ответов на проверке: {{ counts.pending }}</p>
+<p><a href="{% url 'courses:teacher_add' %}">+ Преподаватель</a> | <a href="{% url 'reports:dashboard' %}">Отчёты</a> | <a href="{% url 'courses:log_list' %}">Журнал операций</a></p>
+{% include 'accounts/_notifications.html' %}
+
+<h2>Курсы на проверке</h2>
+<table>
+    <tr><th>Курс</th><th>Преподаватель</th><th>Категория</th><th>Создан</th></tr>
+    {% for c in review %}<tr><td><a href="{{ c.get_absolute_url }}">{{ c.title }}</a></td><td>{{ c.teacher }}</td><td>{{ c.category }}</td><td>{{ c.created_at|date:"d.m.Y" }}</td></tr>
+    {% empty %}<tr><td colspan="4">Нет курсов, ожидающих проверки.</td></tr>{% endfor %}
+</table>
+{% endblock %}

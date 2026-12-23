@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Студенты{% endblock %}
+{% block content %}
+<h1>Студенты</h1>
+<form class="filter" method="get"><p><label>ФИО, логин, e-mail</label> <input type="text" name="q" value="{{ q }}"></p>
+    <button type="submit">Найти</button> <a href="{{ request.path }}">сбросить</a></form>
+<table>
+    <tr><th>Студент</th><th>Логин</th><th>E-mail</th><th>Обучается</th><th>Завершил курсов</th></tr>
+    {% for s in page %}
+    <tr><td><a href="{% url 'courses:student_detail' s.pk %}">{{ s.full_name|default:s.username }}</a></td><td>{{ s.username }}</td><td>{{ s.email }}</td><td>{{ s.active }}</td><td>{{ s.completed }}</td></tr>
+    {% empty %}<tr><td colspan="5">Не найдено.</td></tr>{% endfor %}
+</table>
+{% include 'includes/pagination.html' %}
+{% endblock %}

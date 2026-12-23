@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% load course_tags %}
+{% block title %}{{ course.title }}{% endblock %}
+{% block content %}
+<h1>{{ course.title }}</h1>
+{% if course.image %}<p><img class="photo" src="{{ course.image.url }}" alt=""></p>{% endif %}
+<table class="info">
+    <tr><th>Преподаватель</th><td><a href="{{ course.teacher.get_absolute_url }}">{{ course.teacher.full_name }}</a>{% if course.teacher.position %}, {{ course.teacher.position }}{% endif %}</td></tr>
+    <tr><th>Категория</th><td>{{ course.category }}</td></tr>
+    <tr><th>Уровень</th><td>{{ course.get_level_display }}</td></tr>
+    <tr><th>Продолжительность</th><td>{{ course.duration_weeks }} нед., уроков: {{ course.lessons_count }}{% if course.sequential %}, проходятся по порядку{% endif %}</td></tr>
+    <tr><th>Студентов</th><td>{{ course.students_count }}{% if course.max_students %} (мест: {{ course.max_students }}, свободно {{ places_left }}){% endif %}</td></tr>
+    <tr><th>Рейтинг</th><td>{% if course.rating %}{{ course.rating|stars }} из 5{% else %}оценок пока нет{% endif %}</td></tr>
+    <tr><th>Статус</th><td class="status-{{ course.status }}">{{ course.get_status_display }}</td></tr>
+</table>
+<p>{{ course.description|linebreaksbr }}</p>
+
+{% if enrollment %}
+    <p>Вы {% if enrollment.status == 'completed' %}прошли курс{% if enrollment.grade %}: результат {{ enrollment.final_score }}%, оценка {{ enrollment.grade }}{% endif %}{% else %}проходите курс: пройдено {{ progress }}% <span class="progress"><span style="width: {{ progress }}%"></span></span>{% endif %}.
+    <a href="{{ enrollment.get_absolute_url }}">Мой прогресс и оценки</a></p>
+    {% if enrollment.status == 'active' %}
+    <form method="post" action="{% url 'courses:enrollment_drop' enrollment.pk %}">{% csrf_token %}
+        <button type="submit" onclick="return confirm('Покинуть курс? Прогресс сохранится, но ответы на проверке будут отозваны.')">Покинуть курс</button>
+    </form>
+    {% endif %}
+{% elif user.is_student and course.status == 'published' %}
+    <form method="post" action="{% url 'courses:course_enroll' course.pk %}">{% csrf_token %}<button type="submit">Записаться на курс</button></form>
+{% elif not user.is_authenticated and course.status == 'published' %}
+    <p><a href="{% url 'accounts:login' %}?next={{ request.path }}">Войдите</a> или <a href="{% url 'accounts:register' %}">зарегистрируйтесь</a>, чтобы записаться.</p>
+{% endif %}
+
+<h2>Программа курса</h2>
+<table>
+    <tr><th>№</th><th>Урок</th><th>Заданий</th>{% if enrollment %}<th>Статус</th>{% endif %}</tr>
+    {% for l in lessons %}
+    <tr>
+        <td>{{ l.order }}</td>
+        <td>{% if is_staff or l.is_open %}<a href="{{ l.get_absolute_url }}">{{ l.title }}</a>{% else %}{{ l.title }}{% endif %}</td>
+        <td>{{ l.assignments_count }}</td>
+        {% if enrollment %}<td>{% if l.is_done %}<span class="status-completed">пройден</span>{% elif enrollment.status == 'completed' %}дополнительный{% elif l.is_open %}доступен{% else %}<span class="muted">закрыт</span>{% endif %}</td>{% endif %}
+    </tr>
+    {% empty %}
+    <tr><td colspan="4">Уроков пока нет.</td></tr>
+    {% endfor %}
+</table>
+
+{% if is_staff %}
+<h2>Управление курсом</h2>
+{% if course.review_comment and course.status == 'draft' %}<p class="status-cancelled">Замечания администратора: {{ course.review_comment }}</p>{% endif %}
+<p>{% if course.status != 'review' %}<a href="{% url 'courses:course_edit' course.pk %}">Изменить курс</a> |
+   <a href="{% url 'courses:lesson_add' course.pk %}">+ Урок</a> | {% endif %}
+   <a href="{% url 'courses:gradebook' course.pk %}">Ведомость</a> |
+   <a href="{% url 'courses:submission_list' %}?course={{ course.pk }}&status=submitted">Ответы на проверке</a>
+   {% if course.status == 'draft' %}| <a href="{% url 'courses:course_delete' course.pk %}">Удалить</a>{% endif %}</p>
+{% if course.status == 'draft' and course.teacher == user %}
+<form method="post" action="{% url 'courses:course_submit' course.pk %}">{% csrf_token %}<button type="submit">Отправить на проверку</button></form>
+{% endif %}
+{% if course.status == 'review' and user.is_manager %}
+<form method="post" action="{% url 'courses:course_approve' course.pk %}">{% csrf_token %}<button type="submit">Одобрить и опубликовать</button></form>
+<form class="filter" method="post" action="{% url 'courses:course_reject' course.pk %}">{% csrf_token %}
+    <p>{{ reject_form.comment.label_tag }} {{ reject_form.comment }}</p> <button type="submit">Вернуть на доработку</button>
+</form>
+{% endif %}
+{% if course.status == 'published' %}
+<form method="post" action="{% url 'courses:course_archive' course.pk %}">{% csrf_token %}<button type="submit" onclick="return confirm('Перенести курс в архив? Запись новых студентов закроется.')">В архив</button></form>
+{% endif %}
+<h3>Все уроки (включая неопубликованные)</h3>
+<table>
+    <tr><th>№</th><th>Урок</th><th>Заданий</th><th>Опубликован</th><th></th></tr>
+    {% for l in all_lessons %}
+    <tr><td>{{ l.order }}</td><td><a href="{{ l.get_absolute_url }}">{{ l.title }}</a></td><td>{{ l.n_assign }}</td><td>{{ l.is_published|yesno:"да,нет" }}</td>
+        <td><a href="{% url 'courses:lesson_edit' l.pk %}">изменить</a> | <a href="{% url 'courses:lesson_delete' l.pk %}">удалить</a></td></tr>
+    {% endfor %}
+</table>
+<h3>История изменений</h3>
+{% include 'courses/_history.html' %}
+{% endif %}
+
+<h2>Отзывы студентов</h2>
+{% if review_form %}
+<form class="edit" method="post" action="{% url 'courses:review_add' course.pk %}">{% csrf_token %}
+    <b>Оставить отзыв</b>{{ review_form.as_p }}<button type="submit">Отправить</button>
+</form>
+{% endif %}
+{% for r in reviews %}
+<div class="review"><b>{{ r.student.first_name }} {{ r.student.last_name }}</b>, {{ r.created_at|date:"d.m.Y" }}, оценка {{ r.rating }}/5<br>{{ r.text|linebreaksbr }}</div>
+{% empty %}
+<p>Отзывов пока нет.</p>
+{% endfor %}
+{% with page=reviews %}{% include 'includes/pagination.html' %}{% endwith %}
+{% endblock %}

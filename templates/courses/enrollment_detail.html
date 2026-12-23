@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Прогресс{% endblock %}
+{% block content %}
+<h1>{{ e.student.full_name }}: «{{ e.course }}»</h1>
+<table class="info">
+    <tr><th>Статус</th><td class="status-{{ e.status }}">{{ e.get_status_display }}</td></tr>
+    <tr><th>Записан</th><td>{{ e.enrolled_at|date:"d.m.Y" }}</td></tr>
+    <tr><th>Прогресс по программе</th><td>{{ progress }}% <span class="progress"><span style="width: {{ progress }}%"></span></span></td></tr>
+    {% if e.completed_at %}<tr><th>Завершил</th><td>{{ e.completed_at|date:"d.m.Y" }}</td></tr>{% endif %}
+    {% if e.final_score is not None %}<tr><th>Итог</th><td>{{ e.final_score }}%, оценка <b>{{ e.grade }}</b></td></tr>{% endif %}
+</table>
+
+<h2>Уроки</h2>
+{% if e.status == 'completed' %}<p>Новые уроки доступны для чтения и не влияют на итоговую оценку.</p>{% endif %}
+<table>
+    <tr><th>№</th><th>Урок</th><th>Статус</th></tr>
+    {% for l in lessons %}<tr><td>{{ l.order }}</td><td>{% if l.is_open %}<a href="{{ l.get_absolute_url }}">{{ l.title }}</a>{% else %}{{ l.title }}{% endif %}</td>
+        <td>{% if l.is_done %}<span class="status-completed">пройден</span>{% elif e.status == 'completed' %}дополнительный{% elif l.is_open %}доступен{% else %}<span class="muted">закрыт</span>{% endif %}</td></tr>{% endfor %}
+</table>
+
+<h2>Ответы на задания</h2>
+<table>
+    <tr><th>Урок</th><th>Задание</th><th>Попытка</th><th>Статус</th><th>Балл</th></tr>
+    {% for s in submissions %}<tr><td>{{ s.assignment.lesson.order }}</td><td><a href="{{ s.get_absolute_url }}">{{ s.assignment }}</a></td><td>{{ s.attempt }}</td>
+        <td class="status-{{ s.status }}">{{ s.get_status_display }}</td><td>{% if s.final_score is not None %}{{ s.final_score }} из {{ s.assignment.max_score }}{% else %}—{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="5">Ответов нет.</td></tr>{% endfor %}
+</table>
+
+<h2>История</h2>
+{% include 'courses/_history.html' %}
+{% endblock %}

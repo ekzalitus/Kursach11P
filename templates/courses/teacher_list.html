@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Преподаватели{% endblock %}
+{% block content %}
+<h1>Преподаватели</h1>
+{% if user.is_manager %}<p><a href="{% url 'courses:teacher_add' %}">+ Добавить преподавателя</a></p>{% endif %}
+<form class="filter" method="get"><p><label>Поиск</label> <input type="text" name="q" value="{{ q }}"></p>
+    <button type="submit">Найти</button> <a href="{{ request.path }}">сбросить</a></form>
+<table>
+    <tr><th>Преподаватель</th><th>Должность</th><th>Курсов</th><th>Студентов</th></tr>
+    {% for t in page %}
+    <tr><td><a href="{{ t.get_absolute_url }}">{{ t.full_name }}</a></td><td>{{ t.position }}</td><td>{{ t.courses_count }}</td><td>{{ t.students_count }}</td></tr>
+    {% empty %}<tr><td colspan="4">Не найдено.</td></tr>{% endfor %}
+</table>
+{% include 'includes/pagination.html' %}
+{% endblock %}

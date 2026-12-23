@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Платформа онлайн-обучения</h1>
+<p>Курсов: {{ counts.courses }}, преподавателей: {{ counts.teachers }}, студентов: {{ counts.students }}.
+{% if not user.is_authenticated %}<a href="{% url 'accounts:register' %}">Зарегистрируйтесь</a>, чтобы записаться на курс.{% endif %}</p>
+
+<form class="filter" method="get" action="{% url 'courses:course_list' %}">
+    <p><label>Найти курс</label> <input type="text" name="q" size="40" placeholder="название, тема урока, преподаватель"></p>
+    <button type="submit">Найти</button>
+</form>
+
+<h2>Популярные курсы</h2>
+{% include 'courses/_courses_table.html' with courses=popular %}
+
+<h2>Новые курсы</h2>
+{% include 'courses/_courses_table.html' with courses=new %}
+
+<h2>Направления</h2>
+<p>{% for c in categories %}<a href="{% url 'courses:course_list' %}?category={{ c.pk }}">{{ c.name }}</a> ({{ c.n }}){% if not forloop.last %}, {% endif %}{% endfor %}</p>
+{% endblock %}

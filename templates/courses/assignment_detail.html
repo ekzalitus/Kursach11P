@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}{{ a.title }}{% endblock %}
+{% block content %}
+<p><a href="{{ a.lesson.get_absolute_url }}">&larr; Урок {{ a.lesson }}</a></p>
+<h1>Задание: {{ a.title }}</h1>
+{% if is_staff %}<p><a href="{% url 'courses:assignment_edit' a.pk %}">Изменить</a> | <a href="{% url 'courses:assignment_delete' a.pk %}">Удалить</a></p>{% endif %}
+<table class="info">
+    <tr><th>Курс</th><td><a href="{{ course.get_absolute_url }}">{{ course }}</a></td></tr>
+    <tr><th>Максимальный балл</th><td>{{ a.max_score }}</td></tr>
+    <tr><th>Срок сдачи</th><td>{{ a.deadline|date:"d.m.Y H:i"|default:"без срока" }}{% if a.is_overdue %} <span class="status-cancelled">(срок истёк)</span>{% endif %}</td></tr>
+    <tr><th>После срока</th><td>{% if a.allow_late %}принимается, штраф {{ a.late_penalty }}%{% else %}не принимается{% endif %}</td></tr>
+</table>
+<p>{{ a.description|linebreaksbr }}</p>
+
+{% if enrollment %}
+<h2>Мои ответы</h2>
+<table>
+    <tr><th>Попытка</th><th>Сдано</th><th>Статус</th><th>Балл</th><th>Комментарий</th></tr>
+    {% for s in mine %}
+    <tr><td><a href="{{ s.get_absolute_url }}">{{ s.attempt }}</a></td><td>{{ s.submitted_at|date:"d.m.Y H:i" }}{% if s.is_late %} (с опозданием){% endif %}</td>
+        <td class="status-{{ s.status }}">{{ s.get_status_display }}</td><td>{% if s.final_score is not None %}{{ s.final_score }}{% if s.final_score != s.score %} (до штрафа {{ s.score }}){% endif %}{% else %}—{% endif %}</td>
+        <td>{{ s.feedback }}</td></tr>
+    {% empty %}
+    <tr><td colspan="5">{% if enrollment.status == 'completed' %}Курс завершён. Сдавать задание не требуется.{% else %}Ответов ещё нет.{% endif %}</td></tr>
+    {% endfor %}
+</table>
+{% if can_submit %}
+<form class="edit" method="post" enctype="multipart/form-data" action="{% url 'courses:assignment_submit' a.pk %}">{% csrf_token %}
+    <b>Сдать ответ</b>
+    {{ form.as_p }}
+    <button type="submit">Отправить</button>
+</form>
+{% endif %}
+{% endif %}
+
+{% if is_staff %}
+<h2>Ответы студентов</h2>
+<table>
+    <tr><th>Студент</th><th>Попытка</th><th>Сдано</th><th>Статус</th><th>Балл</th></tr>
+    {% for s in submissions %}
+    <tr><td><a href="{{ s.get_absolute_url }}">{{ s.student }}</a></td><td>{{ s.attempt }}</td>
+        <td>{{ s.submitted_at|date:"d.m.Y H:i" }}{% if s.is_late %} (с опозданием){% endif %}</td>
+        <td class="status-{{ s.status }}">{{ s.get_status_display }}</td><td>{{ s.final_score|default_if_none:"—" }}</td></tr>
+    {% empty %}
+    <tr><td colspan="5">Ответов нет.</td></tr>
+    {% endfor %}
+</table>
+{% endif %}
+{% endblock %}

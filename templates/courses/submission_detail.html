@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Ответ на задание{% endblock %}
+{% block content %}
+<p><a href="{{ a.get_absolute_url }}">&larr; Задание «{{ a.title }}»</a></p>
+<h1>Ответ: {{ s.student }}, попытка {{ s.attempt }}</h1>
+<table class="info">
+    <tr><th>Курс</th><td><a href="{{ course.get_absolute_url }}">{{ course }}</a></td></tr>
+    <tr><th>Задание</th><td>{{ a.title }} (макс. {{ a.max_score }})</td></tr>
+    <tr><th>Сдано</th><td>{{ s.submitted_at|date:"d.m.Y H:i" }}{% if s.is_late %} <span class="status-cancelled">с опозданием, штраф {{ a.late_penalty }}%</span>{% endif %}</td></tr>
+    <tr><th>Статус</th><td class="status-{{ s.status }}">{{ s.get_status_display }}</td></tr>
+    {% if s.score is not None %}<tr><th>Балл</th><td>{{ s.final_score }}{% if s.final_score != s.score %} (до штрафа {{ s.score }}){% endif %} из {{ a.max_score }}</td></tr>{% endif %}
+    {% if s.feedback %}<tr><th>Комментарий</th><td>{{ s.feedback|linebreaksbr }}</td></tr>{% endif %}
+    {% if s.graded_by %}<tr><th>Проверил</th><td>{{ s.graded_by }}, {{ s.graded_at|date:"d.m.Y H:i" }}</td></tr>{% endif %}
+</table>
+<h2>Текст ответа</h2>
+<pre class="lesson">{{ s.text|default:"—" }}</pre>
+{% if s.file %}<p>Файл: <a href="{{ s.file.url }}">{{ s.file.name }}</a></p>{% endif %}
+
+{% if grade_form %}
+<h2>Проверка</h2>
+<form class="edit" method="post" action="{% url 'courses:submission_grade' s.pk %}">{% csrf_token %}
+    {{ grade_form.as_p }}
+    {% if s.is_late %}<p class="muted">Будет применён штраф {{ a.late_penalty }}%.</p>{% endif %}
+    <button type="submit">Поставить оценку</button>
+</form>
+<form class="edit" method="post" action="{% url 'courses:submission_return' s.pk %}">{% csrf_token %}
+    {{ return_form.as_p }}
+    <button type="submit">Вернуть на доработку</button>
+</form>
+{% endif %}
+
+<h2>Все попытки</h2>
+<table>
+    <tr><th>Попытка</th><th>Сдано</th><th>Статус</th><th>Балл</th></tr>
+    {% for x in attempts %}<tr {% if x.pk == s.pk %}style="font-weight:bold"{% endif %}><td><a href="{{ x.get_absolute_url }}">{{ x.attempt }}</a></td><td>{{ x.submitted_at|date:"d.m.Y H:i" }}</td>
+        <td class="status-{{ x.status }}">{{ x.get_status_display }}</td><td>{{ x.final_score|default_if_none:"—" }}</td></tr>{% endfor %}
+</table>
+
+{% if is_staff %}
+<h2>История</h2>
+{% include 'courses/_history.html' %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}{{ lesson.title }}{% endblock %}
+{% block content %}
+<p><a href="{{ course.get_absolute_url }}">&larr; {{ course.title }}</a></p>
+<h1>Урок {{ lesson.order }}. {{ lesson.title }}</h1>
+{% if enrollment.status == 'completed' and not is_done %}<p>Дополнительный урок. Курс уже завершён, сдавать задания не требуется.</p>{% endif %}
+{% if not lesson.is_published %}<p class="status-cancelled">Урок не опубликован — студенты его не видят.</p>{% endif %}
+{% if is_staff %}<p><a href="{% url 'courses:lesson_edit' lesson.pk %}">Изменить урок</a> |
+<a href="{% url 'courses:material_add' lesson.pk %}">+ Материал</a> |
+<a href="{% url 'courses:assignment_add' lesson.pk %}">+ Задание</a></p>{% endif %}
+<p class="muted">Длительность: {{ lesson.duration_minutes }} мин.{% if lesson.video_url %} Видео: <a href="{{ lesson.video_url }}">{{ lesson.video_url }}</a>{% endif %}</p>
+
+<pre class="lesson">{{ lesson.content }}</pre>
+
+<h2>Материалы</h2>
+<ul>
+{% for m in materials %}
+    <li>{% if m.file %}<a href="{{ m.file.url }}">{{ m.title }}</a> (файл){% else %}<a href="{{ m.url }}">{{ m.title }}</a> (ссылка){% endif %}
+    {% if is_staff %} — <a href="{% url 'courses:material_delete' m.pk %}">удалить</a>{% endif %}</li>
+{% empty %}<li>Материалов нет.</li>{% endfor %}
+</ul>
+
+<h2>Задания</h2>
+<table>
+    <tr><th>Задание</th><th>Макс. балл</th><th>Срок</th>{% if enrollment %}<th>Мой результат</th>{% endif %}</tr>
+    {% for a in assignments %}
+    <tr><td><a href="{{ a.get_absolute_url }}">{{ a.title }}</a></td><td>{{ a.max_score }}</td>
+        <td>{{ a.deadline|date:"d.m.Y H:i"|default:"без срока" }}</td>
+        {% if enrollment %}<td>{% if a.my_last %}<span class="status-{{ a.my_last.status }}">{{ a.my_last.get_status_display }}</span>{% if a.my_last.final_score is not None %}: {{ a.my_last.final_score }}{% endif %}{% elif enrollment.status == 'completed' %}не требуется{% else %}не сдано{% endif %}</td>{% endif %}</tr>
+    {% empty %}
+    <tr><td colspan="4">Заданий нет.</td></tr>
+    {% endfor %}
+</table>
+
+{% if enrollment and enrollment.status == 'active' %}
+    {% if is_done %}<p class="status-completed">Урок пройден.</p>
+    {% else %}
+    <form method="post" action="{% url 'courses:lesson_complete' lesson.pk %}">{% csrf_token %}<button type="submit">Отметить урок пройденным</button></form>
+    {% endif %}
+{% endif %}
+<p>{% if prev %}<a href="{{ prev.get_absolute_url }}">&larr; {{ prev }}</a>{% endif %}
+{% if next %}{% if prev %} | {% endif %}<a href="{{ next.get_absolute_url }}">{{ next }} &rarr;</a>{% endif %}</p>
+{% endblock %}

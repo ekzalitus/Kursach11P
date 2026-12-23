@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% load course_tags %}
+{% block title %}Кабинет преподавателя{% endblock %}
+{% block content %}
+<h1>Кабинет преподавателя</h1>
+<p><a href="{% url 'courses:course_add' %}">+ Новый курс</a> | <a href="{% url 'courses:submission_list' %}">Все ответы на проверке</a></p>
+{% include 'accounts/_notifications.html' %}
+
+<h2>Статистика за 90 дней</h2>
+<table class="info">
+    <tr><th>Опубликовано курсов</th><td>{{ stats.courses_count }}</td></tr>
+    <tr><th>Студентов</th><td>{{ stats.students }}</td></tr>
+    <tr><th>Проверено ответов</th><td>{{ stats.graded_count }} (ждут проверки: {{ stats.pending_count }})</td></tr>
+    <tr><th>Среднее время проверки</th><td>{% if stats.avg_check %}{{ stats.avg_check|hours }} ч{% else %}—{% endif %}</td></tr>
+    <tr><th>Средний результат студентов</th><td>{% if stats.avg_score is not None %}{{ stats.avg_score|floatformat:1 }}%{% else %}—{% endif %}</td></tr>
+    <tr><th>Рейтинг курсов</th><td>{{ stats.rating|stars }}</td></tr>
+</table>
+
+<h2>Ответы, ожидающие проверки</h2>
+<table>
+    <tr><th>Сдано</th><th>Студент</th><th>Курс</th><th>Задание</th></tr>
+    {% for s in pending %}<tr><td><a href="{{ s.get_absolute_url }}">{{ s.submitted_at|date:"d.m.Y H:i" }}</a>{% if s.is_late %} (опозд.){% endif %}</td><td>{{ s.student }}</td><td>{{ s.assignment.lesson.course }}</td><td>{{ s.assignment }}</td></tr>
+    {% empty %}<tr><td colspan="4">Всё проверено.</td></tr>{% endfor %}
+</table>
+
+<h2>Мои курсы</h2>
+{% include 'courses/_courses_table.html' with courses=courses %}
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Ведомость{% endblock %}
+{% block content %}
+<p><a href="{{ course.get_absolute_url }}">&larr; {{ course }}</a></p>
+<h1>Ведомость курса «{{ course }}»</h1>
+<p class="muted">В ячейке — балл с учётом штрафа за последнюю попытку; «?» — ответ на проверке, «д» — на доработке, «—» — не сдано.</p>
+<table>
+    <tr><th>Студент</th><th>Прогресс</th>{% for a in assignments %}<th title="{{ a.title }}">№{{ forloop.counter }}<br><span class="muted">урок {{ a.lesson.order }}, макс. {{ a.max_score }}</span></th>{% endfor %}<th>Итог</th></tr>
+    {% for row in rows %}
+    <tr>
+        <td><a href="{{ row.enrollment.get_absolute_url }}">{{ row.enrollment.student }}</a></td>
+        <td>{{ row.progress }}%</td>
+        {% for s in row.cells %}<td>{% if not s %}—{% elif s.status == 'graded' %}<a href="{{ s.get_absolute_url }}">{{ s.final_score }}</a>{% elif s.status == 'submitted' %}<a href="{{ s.get_absolute_url }}"><b>?</b></a>{% else %}<a href="{{ s.get_absolute_url }}">д</a>{% endif %}</td>{% endfor %}
+        <td>{% if row.enrollment.final_score is not None %}{{ row.enrollment.final_score }}% ({{ row.enrollment.grade }}){% else %}{{ row.enrollment.get_status_display|lower }}{% endif %}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="3">На курс никто не записан.</td></tr>
+    {% endfor %}
+</table>
+<p>Задания: {% for a in assignments %}№{{ forloop.counter }} — <a href="{{ a.get_absolute_url }}">{{ a.title }}</a>{% if not forloop.last %}; {% endif %}{% endfor %}</p>
+{% endblock %}
